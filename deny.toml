@@ -8,6 +8,10 @@ targets = [
 [advisories]
 version = 2
 yanked = "deny"
+ignore = [
+  # chrono is unmaintained, not known to be vulnerable; replacing it is tracked in https://github.com/shoham-b/orange-you-glad/issues/61
+  "RUSTSEC-2026-0543",
+]
 
 [licenses]
 version = 2
