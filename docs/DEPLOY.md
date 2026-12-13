@@ -180,6 +180,27 @@ The slideshow unit runs as the service user with `SupplementaryGroups=video`, re
 and applies sandboxing options. If it fails to start after a hardening change, relax options one
 at a time while reading `journalctl -u orange-you-glad`.
 
+## Watching the board from your computer
+
+No screen is needed. Put `BOARD=root@<board address>` in `.env`, then:
+
+```sh
+just deploy       # once, and after code changes
+just board-live   # then open http://localhost:8080; Ctrl+C stops it
+```
+
+The board runs the same program with `--live`, as the service user, and streams what it would draw
+(960x540, a new collage every 15 s) through the SSH tunnel. It listens on the board's loopback only.
+It is a separate run from the service, whose sandbox allows no network. Viewers that cannot keep up
+skip frames, so fades look rougher than on the TV; framebuffer output is not exercised.
+
+## Notes for DietPi
+
+- There is no `sudo`; as `root`, use `runuser -u orange-you-glad -- <command>`.
+- `timedatectl` fails because D-Bus is masked; check the clock with `date`.
+- Kernel arguments go on the `extraargs=` line of `/boot/dietpiEnv.txt` (step 2).
+- Without WSL or a cross compiler, `just deploy` builds a static binary on Windows.
+
 ## Settings from Drive
 
 Put a file named `settings.toml` in the `Config/` folder of the shared Drive folder. After the
