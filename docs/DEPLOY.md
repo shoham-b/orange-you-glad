@@ -20,6 +20,12 @@ Expect something like `1920,1080`, a stride of at least `width * bits_per_pixel 
 If `/dev/fb0` does not exist:
 
 - Check the TV was connected and powered at boot, and try another HDMI port or cable.
+- If `cat /sys/class/drm/card0-HDMI-A-1/status` says `disconnected` with the cable plugged in, the
+  board is not seeing the TV's hot-plug signal (seen on an Orange Pi Zero 2W's mini HDMI port).
+  Test with `echo on-digital > /sys/class/drm/card0-HDMI-A-1/status`, which lasts until reboot. If
+  `/dev/fb0` appears, make it permanent with the kernel argument
+  `video=HDMI-A-1:1920x1080@60D` (`D` forces the output on). On DietPi, add it to `extraargs` in
+  `/boot/dietpiEnv.txt`.
 - Check `dmesg | grep -i -E "drm|fb|hdmi"` for display driver messages.
 - Use a recent Armbian image whose kernel enables the sunxi DRM driver with fbdev emulation
   (`CONFIG_DRM_FBDEV_EMULATION`). Check with `zcat /proc/config.gz | grep FBDEV` where available.
@@ -36,6 +42,11 @@ extraargs=consoleblank=0 vt.global_cursor_default=0
 
 On other images, append them to the kernel command line used by your bootloader. Reboot and check
 with `cat /proc/cmdline`.
+
+Boot messages and the login prompt share the screen and paint over the collage until the next one
+is drawn. Add `fbcon=map:1` to the same line to keep the text console off the framebuffer (on
+DietPi, `extraargs` in `/boot/dietpiEnv.txt`). The TV then shows no console at all; use SSH or the
+serial console.
 
 ## 3. Create a service user
 
