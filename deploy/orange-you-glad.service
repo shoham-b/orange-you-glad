@@ -2,6 +2,8 @@
 Description=Orange You Glad photo-collage slideshow
 Documentation=https://github.com/shoham-b/orange-you-glad
 After=local-fs.target
+# No screen means no /dev/fb0: skip instead of restarting forever. Reboot after connecting one.
+ConditionPathExists=/dev/fb0
 
 [Service]
 Type=simple

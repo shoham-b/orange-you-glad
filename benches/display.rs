@@ -3,6 +3,7 @@ use std::hint::black_box;
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use image::{Rgb, RgbImage};
 use orange_you_glad::display::Geometry;
+use orange_you_glad::live::encode_part;
 
 fn encode(c: &mut Criterion) {
     let frame = RgbImage::from_fn(1920, 1080, |x, y| Rgb([(x % 256) as u8, (y % 256) as u8, 7]));
@@ -23,5 +24,13 @@ fn encode(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, encode);
+fn live(c: &mut Criterion) {
+    let frame = RgbImage::from_fn(960, 540, |x, y| Rgb([(x % 256) as u8, (y % 256) as u8, 7]));
+    let (mut jpeg, mut part) = (Vec::new(), Vec::new());
+    c.bench_function("live::encode_part_540p", |b| {
+        b.iter(|| encode_part(black_box(&frame), &mut jpeg, &mut part).unwrap());
+    });
+}
+
+criterion_group!(benches, encode, live);
 criterion_main!(benches);

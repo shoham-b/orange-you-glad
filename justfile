@@ -6,6 +6,9 @@ set dotenv-load
 set windows-shell := ["powershell.exe", "-NoProfile", "-Command"]
 
 env := "development"
+# SSH destination of the board; set BOARD in .env.
+board := env_var_or_default("BOARD", "root@orange-you-glad")
+board_target := env_var_or_default("OYG_BOARD_TARGET_DIR", "C:/t/oyg")
 # Drive folder IDs under "Orange You Glad".
 folder := if env == "production" { "1foxxmTR49YCuahiHT8zbkNTgLo2DIKOS" } else if env == "development" { "1Ft5AAQ4Upz8UzcSyc2xIb1gThZaXgl_L" } else { error("env must be production or development") }
 photos := "scratch/photos/" + env
@@ -45,6 +48,16 @@ run: sync config
 # Sync, then keep running in a desktop window (Esc or close to quit).
 window: sync config
     cargo run --release --features window -- --config {{config}} --window
+
+# Build the board's static binary on this computer and install it over SSH (config is untouched).
+deploy:
+    $env:CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER = "rust-lld"; cargo build --release --locked --target aarch64-unknown-linux-musl --target-dir {{board_target}}
+    scp {{board_target}}/aarch64-unknown-linux-musl/release/orange-you-glad {{board}}:/tmp/orange-you-glad.new
+    ssh {{board}} "install -m 0755 /tmp/orange-you-glad.new /usr/local/bin/orange-you-glad && rm /tmp/orange-you-glad.new"
+
+# Watch the board's own output in a browser at http://localhost:8080 (Ctrl+C stops it).
+board-live interval="15":
+    ssh -t -o ExitOnForwardFailure=yes -L 8080:127.0.0.1:8080 {{board}} "runuser -u orange-you-glad -- orange-you-glad --live 127.0.0.1:8080 --size 960x540 --interval {{interval}}"
 
 # Window preview of a generated library (60 mixed-shape pictures), no Drive needed.
 window-sample:

@@ -1,12 +1,14 @@
+use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::Parser;
 use tracing::{info, warn};
 
 use orange_you_glad::config::Config;
 use orange_you_glad::display::{Display, DisplayError, FileDisplay, Framebuffer};
+use orange_you_glad::live::LiveDisplay;
 use orange_you_glad::pacing::{RETRY_SECS, next_sleep};
 use orange_you_glad::slideshow::Slideshow;
 
@@ -22,7 +24,13 @@ struct Args {
     /// Preview in a desktop window instead of the framebuffer (needs `--features window`).
     #[arg(long, conflicts_with = "output")]
     window: bool,
-    /// Canvas size for `--output` and `--window`, as `WIDTHxHEIGHT`.
+    /// Stream frames to a web browser instead of the framebuffer (loopback address only).
+    #[arg(long, value_name = "ADDR", conflicts_with_all = ["output", "window", "once"])]
+    live: Option<SocketAddr>,
+    /// Seconds per collage, overriding the config and Drive settings (for trying things out).
+    #[arg(long, value_name = "SECS", value_parser = clap::value_parser!(u64).range(1..))]
+    interval: Option<u64>,
+    /// Canvas size for `--output`, `--window` and `--live`, as `WIDTHxHEIGHT`.
     #[arg(long, default_value = "1920x1080", value_parser = parse_size)]
     size: (u32, u32),
     /// Show one collage and exit.
@@ -51,6 +59,7 @@ fn main() -> Result<()> {
     let mut display: Box<dyn Display> = match args.output {
         Some(path) => Box::new(FileDisplay::new(path, args.size)),
         None if args.window => open_window(args.size)?,
+        None if args.live.is_some() => open_live(args.live, args.size)?,
         None => Box::new(Framebuffer::open(&config.framebuffer)?),
     };
 
@@ -79,7 +88,7 @@ fn main() -> Result<()> {
         let shown_at = Instant::now();
         while let Some(nap) = next_sleep(
             shown_at.elapsed(),
-            Duration::from_secs(current.interval_secs),
+            Duration::from_secs(args.interval.unwrap_or(current.interval_secs)),
             settings_error.is_none(),
         ) {
             if display.idle(nap).is_err() {
@@ -92,6 +101,13 @@ fn main() -> Result<()> {
 
 fn is_window_closed(err: &anyhow::Error) -> bool {
     matches!(err.downcast_ref::<DisplayError>(), Some(DisplayError::WindowClosed))
+}
+
+fn open_live(address: Option<SocketAddr>, size: (u32, u32)) -> Result<Box<dyn Display>> {
+    let address = address.context("--live needs an address")?;
+    let live = LiveDisplay::bind(address, size)?;
+    info!("live view on http://{}", live.address());
+    Ok(Box::new(live))
 }
 
 #[cfg(feature = "window")]

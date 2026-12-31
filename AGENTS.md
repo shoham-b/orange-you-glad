@@ -36,6 +36,7 @@ well-known maintained crates.
 | `collage` | Decode one photo at a time, cover-crop and scale it into its tile |
 | `display` | `Display` trait plus framebuffer and image-file implementations |
 | `fade` | Cross-fade between two frames, written through a `Display` |
+| `live` | `--live`: a `Display` that streams frames to a browser (MJPEG, loopback only) |
 | `slideshow` | `Slideshow`: one cycle of rescan, pick, build, fade (generic over the RNG) |
 | `pacing` | Pure timing: how long to sleep between settings probes (60 s, or 10 s after a failure) |
 | `main` | CLI parsing, logging setup, display selection and the sleep loop |
@@ -53,6 +54,8 @@ cargo run -- --config config.local.toml --output out.png --size 1920x1080 --once
 just check                       # fmt --check, clippy, tests
 just integration                 # sync the Drive development copy, run tests/drive_integration.rs
 just window                      # same, but show the slideshow in a desktop window (Esc quits)
+just deploy                      # cross-build (musl + rust-lld) and install the binary on $BOARD
+just board-live                  # watch the board's output at http://localhost:8080 over SSH
 just window-sample               # window preview of 60 generated pictures, each subject with its own symbol in the middle, no Drive
 just sample-for-drive             # generate the shape pictures to upload into the Drive development folder
 just render                      # sync Drive (development copy) with rclone, render out.png
