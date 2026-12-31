@@ -1,9 +1,9 @@
 //! Hebrew calendar arithmetic (Gregorian date to Hebrew date), pure and dependency-free.
 //!
-//! Follows the fixed-day algorithms of "Calendrical Calculations". Days are counted so that
-//! 1 January of year 1 is day 1.
+//! Follows the fixed-day algorithms of "Calendrical Calculations". Days are counted as
+//! in the proleptic Gregorian calendar, where 1 January of year 1 is day 1.
 
-use jiff::civil::{Date, date};
+use jiff::civil::Date;
 
 /// Day number of 1 Tishrei of Hebrew year 1.
 const EPOCH_DAY: i64 = -1_373_427;
@@ -79,9 +79,8 @@ fn month_start(year: i64, month: u8) -> i64 {
     day
 }
 
-pub fn from_gregorian(gregorian: Date) -> HebrewDate {
-    // Civil dates have no time zone, so every day is exactly 24 hours.
-    let day = gregorian.duration_since(date(1, 1, 1)).as_hours() / 24 + 1;
+pub fn from_gregorian(date: Date) -> HebrewDate {
+    let day = i64::from((date - Date::constant(1, 1, 1)).get_days()) + 1;
     let mut year = (day - EPOCH_DAY) * 98_496 / 35_975_351;
     while new_year_day(year + 1) <= day {
         year += 1;
@@ -101,7 +100,7 @@ mod tests {
     use super::*;
 
     fn hebrew(y: i16, m: i8, d: i8) -> (i64, u8, u8) {
-        let h = from_gregorian(date(y, m, d));
+        let h = from_gregorian(Date::new(y, m, d).unwrap());
         (h.year, h.month, h.day)
     }
 
@@ -130,13 +129,13 @@ mod tests {
 
     #[test]
     fn every_day_round_trips_through_consecutive_hebrew_dates() {
-        let mut gregorian = date(2020, 1, 1);
-        let mut prev = from_gregorian(gregorian);
+        let mut date = Date::constant(2020, 1, 1);
+        let mut prev = from_gregorian(date);
         for _ in 0..365 * 12 {
-            gregorian = gregorian.tomorrow().unwrap();
-            let next = from_gregorian(gregorian);
+            date = date.tomorrow().unwrap();
+            let next = from_gregorian(date);
             let rolled = next.day == 1 && prev.day == days_in_month(prev.year, prev.month);
-            assert!(next.day == prev.day + 1 && next.month == prev.month || rolled, "{gregorian}");
+            assert!(next.day == prev.day + 1 && next.month == prev.month || rolled, "{date}");
             prev = next;
         }
     }
